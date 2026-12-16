@@ -7,7 +7,7 @@ from typing_extensions import NotRequired, TypedDict
 from .common import Environment
 
 ThroughputTier: TypeAlias = Literal["starter", "growth", "scale"]
-SubscriptionBillingRail: TypeAlias = Literal["stripe_card", "pix_annual"]
+SubscriptionBillingRail: TypeAlias = Literal["stripe_card"]
 BillingPackageStatus: TypeAlias = Literal["pending", "succeeded", "failed", "refunded", "expired"]
 PhoneRenewalStatus: TypeAlias = Literal[
     "scheduled",
@@ -52,7 +52,6 @@ class PlanOfferingResponse(TypedDict):
     id: str
     display_name: str
     monthly_fee_brl: str
-    annual_pix_fee_brl: str
     platform_fee_multiplier: str
     net_transport_rate_brl: str
     throughput_tier: ThroughputTier
@@ -91,18 +90,9 @@ class ChangePlanRequest(TypedDict):
     plan_offering_id: str
 
 
-class SubscribePixCheckout(TypedDict):
-    charge_id: str
-    amount_brl: str
-    copy_paste: str | None
-    qr_code_base64: str | None
-    expires_at: str | None
-
-
 class SubscribePlanResponse(TypedDict):
     object: Literal["subscription_checkout"]
     subscription: CurrentPlanResponse
-    pix: SubscribePixCheckout | None
 
 
 class PlanPackageOfferingResponse(TypedDict):
