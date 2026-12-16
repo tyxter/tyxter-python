@@ -14,7 +14,12 @@ published JavaScript tag in these notes.
 
 ## [Unreleased]
 
-No unreleased changes.
+### Removed
+
+- Plan subscriptions now use a saved card. Omit `rail` or pass `"stripe_card"`.
+  The billing types drop `"pix_annual"`, `SubscribePixCheckout`,
+  `SubscribePlanResponse.pix` and `PlanOfferingResponse.annual_pix_fee_brl`.
+  Use `monthly_fee_brl` for the plan price. Pix wallet top-ups are unchanged.
 
 ## [0.12.0.post1] - 2026-11-06
 
