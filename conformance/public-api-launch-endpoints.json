@@ -26,6 +26,19 @@
     "notes": "Alias of GET /v1/account for agents and clients that look for a whoami-style route."
   },
   {
+    "resource": "account",
+    "operation": "retrieve_use_case_checklist",
+    "method": "GET",
+    "path": "/v1/use-cases/:use_case/checklist",
+    "scope": "none",
+    "request_schema": null,
+    "query_schema": null,
+    "response_schema": "UseCaseChecklistResponse",
+    "idempotency_key": "none",
+    "trace_id_header": "none",
+    "notes": "Requires a valid bearer API key but no additional scope. Returns what the key’s account still needs before the use case can run; an item is evaluated only when the key holds that item’s read scope, and is unknown otherwise; with a sandbox key, the conditions the sandbox does not enforce are not_required whatever the key’s scopes. Reads stored state and calls no provider. Available during credit exhaustion. The only use case with a checklist is send-a-marketing-campaign-from-your-app; any other value answers 404 route_not_found."
+  },
+  {
     "resource": "projects",
     "operation": "create",
     "method": "POST",
@@ -35,6 +48,7 @@
     "query_schema": null,
     "response_schema": "ProjectResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none",
     "notes": "Creates an active project in the API key organization with sandbox and production environments. The optional Idempotency-Key replays the original 201 response for the same request body."
   },
@@ -74,6 +88,7 @@
     "query_schema": null,
     "response_schema": "MessageResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "supported",
     "notes": "Production sends require a verified business identity (KYC, ADR-022) — normally verified the moment the customer accepts the truthfulness declaration in dashboard Settings (self-declared, no banking data); while Tyxter reviews identities manually, the identity stays pending until a Tyxter operator approves it. Because NFS-e service notes are emitted on consumption, the tomador identity must exist by the first taxable send; unverified organizations fail with 403 authorization_error and stable code kyc_required (no identity / rejected) or kyc_pending (submitted, awaiting approval) before any message row is written. Sandbox sends are never KYC-gated."
   },
@@ -111,6 +126,7 @@
     "query_schema": null,
     "response_schema": "MessageMediaTranscriptResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "supported",
     "notes": "Explicitly opts an inbound audio message into asynchronous transcription. A pending or succeeded receipt replays when supplied language, prompt and keywords match the newest normalized intent; omitted fields replay unchanged; a failed receipt returns transcription_retry_required and points to the retry route. Create never purchases another transcription attempt. A keyed response, and its replay, carries text: null; GET returns the text."
   },
@@ -124,6 +140,7 @@
     "query_schema": null,
     "response_schema": "MessageMediaTranscriptResponse",
     "idempotency_key": "required",
+    "dry_run": "supported",
     "trace_id_header": "supported",
     "notes": "Reopens a failed inbound-audio transcription against its exact original media asset. Omitted prompt/keywords inherit newest-run context; empty values clear it. A same-key normalized intent replays the stored 202; a fresh key starts one bounded manual retry generation only for a distinct retry command and when the original source remains available."
   },
@@ -161,6 +178,7 @@
     "query_schema": null,
     "response_schema": "MediaUploadResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "supported"
   },
   {
@@ -173,6 +191,7 @@
     "query_schema": null,
     "response_schema": "MediaBlobUploadAck",
     "idempotency_key": "none",
+    "dry_run": "refused",
     "trace_id_header": "none",
     "notes": "Capability-token URL. The signed path token is the sole authority; no API key scope is required."
   },
@@ -199,6 +218,7 @@
     "query_schema": null,
     "response_schema": "MediaAssetResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "supported"
   },
   {
@@ -248,6 +268,7 @@
     "query_schema": null,
     "response_schema": "DeleteMediaAssetResponse",
     "idempotency_key": "none",
+    "dry_run": "supported",
     "trace_id_header": "supported"
   },
   {
@@ -260,6 +281,7 @@
     "query_schema": null,
     "response_schema": "CancelMessageResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -272,6 +294,7 @@
     "query_schema": null,
     "response_schema": "TypingIndicatorResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "supported"
   },
   {
@@ -284,6 +307,7 @@
     "query_schema": null,
     "response_schema": "CreateWebhookEndpointResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -320,6 +344,7 @@
     "query_schema": null,
     "response_schema": "WebhookEndpointResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -332,6 +357,7 @@
     "query_schema": null,
     "response_schema": "RotateWebhookSigningSecretResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -344,6 +370,7 @@
     "query_schema": null,
     "response_schema": "TestWebhookEndpointResponse",
     "idempotency_key": "supported",
+    "dry_run": "refused",
     "trace_id_header": "none"
   },
   {
@@ -356,6 +383,7 @@
     "query_schema": null,
     "response_schema": "WebhookEndpointResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -381,7 +409,7 @@
     "response_schema": "ListenWebhookEventsResponse",
     "idempotency_key": "none",
     "trace_id_header": "none",
-    "notes": "Sandbox keys can listen directly. Production reads use the owning API key's short-lived listen_session_id from POST /v1/webhook-events/listen-sessions and include only events with created_at >= session.created_at and < session.expires_at. Optional start_at=tail starts after the current retained stream. Optional webhook_endpoint_id filters to that endpoint subscription and attaches a signature_preview for verifier probes."
+    "notes": "Pull feed of customer-visible webhook events for sandbox and production keys; production needs no listen session. A cursor read is bounded by its cursor and by event retention (about 30 days; financial and fiscal event types longer), never by a listen session, and events are served in stream order: an event from a transaction still open is delayed until it commits, never skipped. Without a cursor, production starts at the current tail and start_at=oldest replays the retained window; a passed listen_session_id moves an omitted or oldest start to the session created_at. Sandbox starts at oldest, and start_at=tail always starts at the tail. Send next_cursor back as cursor: it is never null after a cursor read. listen_session_id is deprecated; a session a production key passes is validated and caps the long poll at its expires_at, and sandbox keys ignore it. Optional webhook_endpoint_id filters to that endpoint subscription from the endpoint creation time on and attaches a signature_preview for verifier probes."
   },
   {
     "resource": "webhook_events",
@@ -393,8 +421,10 @@
     "query_schema": null,
     "response_schema": "WebhookListenSessionResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none",
-    "notes": "Production keys only. Creates one short-lived diagnostic listen session so production polling cannot become a long-running webhook transport. An active-session conflict is free and requires error.details.active_session.{id, expires_at, created_at}; only the owning API key may reuse and poll that id outside grace or renew with 30 seconds or less remaining. Renewal atomically disables the old session id, and the owner must switch polling to the returned 201 session id. A sibling must not poll it or loop POST, and waits until expires_at or coordinates with the owner to disable."
+    "deprecated": true,
+    "notes": "Deprecated: poll GET /v1/webhook-events/listen without a session and send next_cursor back as cursor instead. Production keys only. Creates one short-lived listen session; a passed session bounds only where a cursor-less first listen read starts and caps the long poll at its expires_at. An active-session conflict is free and requires error.details.active_session.{id, expires_at, created_at}; only the owning API key may reuse and poll that id outside grace or renew with 30 seconds or less remaining. Renewal atomically disables the old session id, and the owner must switch polling to the returned 201 session id. A sibling must not poll it or loop POST, and waits until expires_at or coordinates with the owner to disable."
   },
   {
     "resource": "webhook_events",
@@ -406,8 +436,10 @@
     "query_schema": null,
     "response_schema": "WebhookListenSessionResponse",
     "idempotency_key": "none",
+    "dry_run": "supported",
     "trace_id_header": "none",
-    "notes": "Disables a production webhook listen session before its automatic expiry."
+    "deprecated": true,
+    "notes": "Deprecated: stop passing listen_session_id to GET /v1/webhook-events/listen instead. Disables a production webhook listen session before its automatic expiry."
   },
   {
     "resource": "webhook_events",
@@ -420,7 +452,7 @@
     "response_schema": "WebhookEventLogResponse",
     "idempotency_key": "none",
     "trace_id_header": "none",
-    "notes": "Sandbox keys can retrieve directly. Production keys must pass the owning API key's active listen_session_id and can retrieve only an event with created_at >= session.created_at and < session.expires_at. Optional webhook_endpoint_id attaches a signature_preview for verifier probes."
+    "notes": "Sandbox and production keys retrieve directly any event still retained (about 30 days; financial and fiscal event types longer). listen_session_id is deprecated; a session a production key passes is validated and does not limit which event can be retrieved, and sandbox keys ignore it. Optional webhook_endpoint_id attaches a signature_preview for verifier probes."
   },
   {
     "resource": "sandbox",
@@ -457,6 +489,7 @@
     "query_schema": null,
     "response_schema": "ResendWebhookEventResponse",
     "idempotency_key": "supported",
+    "dry_run": "refused",
     "trace_id_header": "none"
   },
   {
@@ -469,6 +502,7 @@
     "query_schema": null,
     "response_schema": "BulkResendWebhookEventsResponse",
     "idempotency_key": "supported",
+    "dry_run": "refused",
     "trace_id_header": "none"
   },
   {
@@ -505,6 +539,7 @@
     "query_schema": null,
     "response_schema": "AgentApiKeyDeviceAuthorizationResponse",
     "idempotency_key": "none",
+    "dry_run": "refused",
     "trace_id_header": "supported",
     "notes": "Unauthenticated RFC 8628-shaped API-key bootstrap. Creates a short-lived device request and returns a dashboard verification URL for an owner/admin to approve."
   },
@@ -518,6 +553,7 @@
     "query_schema": null,
     "response_schema": "AgentApiKeyDeviceTokenResponse",
     "idempotency_key": "none",
+    "dry_run": "refused",
     "trace_id_header": "supported",
     "notes": "Unauthenticated polling endpoint. Returns 202 pending until approval, then one-time kind=agent API key credentials plus preflight checks. This does not issue OAuth access tokens for /v1/* routes."
   },
@@ -531,6 +567,7 @@
     "query_schema": null,
     "response_schema": "CreateApiKeyResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none",
     "notes": "API-key subset callers may optionally target an active same-organization project; the server selects its environment matching the caller sandbox/production kind. Scope-subset delegation still applies, and absent, archived, or foreign targets are project_not_found."
   },
@@ -568,6 +605,7 @@
     "query_schema": null,
     "response_schema": "ApiKeyResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -580,6 +618,7 @@
     "query_schema": null,
     "response_schema": "RotateApiKeyResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -592,6 +631,7 @@
     "query_schema": null,
     "response_schema": "ApiKeyResponse",
     "idempotency_key": "none",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -604,6 +644,7 @@
     "query_schema": null,
     "response_schema": "PaymentResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "supported",
     "notes": "Every accepted payment is charged its payment-service fees in the creation transaction, and the response reports them in fees (null when no fee is owed). The creation is refused before anything is created or charged, with no idempotency receipt kept, with 402 payment_required and stable code insufficient_balance when the production balance cannot cover the initiation fee plus the completion fee hold, or with 503 service_unavailable and stable code payment_fee_pricing_unavailable when the fee prices cannot be read. Both refusals carry the error.feedback pointer."
   },
@@ -641,6 +682,7 @@
     "query_schema": null,
     "response_schema": "PaymentResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "supported",
     "notes": "Queues hosted-checkout cancellation and returns HTTP 200 with the current payment. Poll until the provider confirms a terminal status. Same-key replay returns the original response. Transparent Pix and unsupported providers return payment_cancellation_unsupported with error.feedback and change nothing. Terminal hosted payments return their current state without a provider call."
   },
@@ -654,6 +696,7 @@
     "query_schema": null,
     "response_schema": "PaymentResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "supported"
   },
   {
@@ -678,6 +721,7 @@
     "query_schema": null,
     "response_schema": "AgenticAuthorizationResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "supported"
   },
   {
@@ -714,6 +758,7 @@
     "query_schema": null,
     "response_schema": "AgenticAuthorizationResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "supported"
   },
   {
@@ -726,6 +771,7 @@
     "query_schema": null,
     "response_schema": "AgenticPaymentResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "supported",
     "notes": "Every accepted payment is charged its payment-service fees in the creation transaction, and the response reports them in fees (null when no fee is owed). The creation is refused before anything is created or charged, with no idempotency receipt kept, with 402 payment_required and stable code insufficient_balance when the production balance cannot cover the initiation fee plus the completion fee hold, or with 503 service_unavailable and stable code payment_fee_pricing_unavailable when the fee prices cannot be read. Both refusals carry the error.feedback pointer."
   },
@@ -763,6 +809,7 @@
     "query_schema": null,
     "response_schema": "AgenticPaymentResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "supported"
   },
   {
@@ -775,6 +822,7 @@
     "query_schema": null,
     "response_schema": "AIAgentResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -811,6 +859,7 @@
     "query_schema": null,
     "response_schema": "AIAgentResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -823,6 +872,7 @@
     "query_schema": null,
     "response_schema": "DeleteAIAgentResponse",
     "idempotency_key": "none",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -835,6 +885,7 @@
     "query_schema": null,
     "response_schema": "AIAgentCompletionResponse",
     "idempotency_key": "supported",
+    "dry_run": "refused",
     "trace_id_header": "supported"
   },
   {
@@ -871,6 +922,7 @@
     "query_schema": null,
     "response_schema": "AudienceResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -907,6 +959,7 @@
     "query_schema": null,
     "response_schema": "AudienceResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -919,6 +972,7 @@
     "query_schema": null,
     "response_schema": "AudienceResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -931,6 +985,7 @@
     "query_schema": null,
     "response_schema": "AutomationResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -967,6 +1022,7 @@
     "query_schema": null,
     "response_schema": "AutomationResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -979,6 +1035,7 @@
     "query_schema": null,
     "response_schema": "DeleteAutomationResponse",
     "idempotency_key": "none",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -991,6 +1048,7 @@
     "query_schema": null,
     "response_schema": "AutomationVersionResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -1015,6 +1073,7 @@
     "query_schema": null,
     "response_schema": "AutomationResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -1027,6 +1086,7 @@
     "query_schema": null,
     "response_schema": "AutomationResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -1039,6 +1099,7 @@
     "query_schema": null,
     "response_schema": "AutomationResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -1051,6 +1112,7 @@
     "query_schema": null,
     "response_schema": "AutomationWebhookSecretResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none",
     "notes": "Rotates the active webhook trigger signing secret and returns the plaintext secret once."
   },
@@ -1064,6 +1126,7 @@
     "query_schema": null,
     "response_schema": "AutomationRunResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -1112,6 +1175,7 @@
     "query_schema": null,
     "response_schema": "AutomationRunResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -1124,6 +1188,7 @@
     "query_schema": null,
     "response_schema": "AutomationRunResponse",
     "idempotency_key": "supported",
+    "dry_run": "refused",
     "trace_id_header": "none",
     "notes": "Public webhook trigger URL. The slug identifies the automation trigger; requests must include tyxter-webhook-timestamp and tyxter-webhook-signature headers signed with the trigger secret."
   },
@@ -1137,6 +1202,7 @@
     "query_schema": null,
     "response_schema": "MessageBatchResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "supported"
   },
   {
@@ -1173,6 +1239,7 @@
     "query_schema": null,
     "response_schema": "MessageBatchResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "supported"
   },
   {
@@ -1185,6 +1252,7 @@
     "query_schema": null,
     "response_schema": "MessageBatchResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "supported"
   },
   {
@@ -1197,6 +1265,7 @@
     "query_schema": null,
     "response_schema": "MessageBatchResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "supported"
   },
   {
@@ -1257,6 +1326,7 @@
     "query_schema": null,
     "response_schema": "SubscribePlanResponse",
     "idempotency_key": "supported",
+    "dry_run": "refused",
     "trace_id_header": "none"
   },
   {
@@ -1267,8 +1337,9 @@
     "scope": "billing:write",
     "request_schema": "ChangePlanRequest",
     "query_schema": null,
-    "response_schema": "CurrentPlanResponse",
+    "response_schema": "PlanMutationResponse",
     "idempotency_key": "supported",
+    "dry_run": "refused",
     "trace_id_header": "none"
   },
   {
@@ -1279,8 +1350,22 @@
     "scope": "billing:write",
     "request_schema": null,
     "query_schema": null,
-    "response_schema": "CurrentPlanResponse",
+    "response_schema": "PlanMutationResponse",
     "idempotency_key": "supported",
+    "dry_run": "refused",
+    "trace_id_header": "none"
+  },
+  {
+    "resource": "billing",
+    "operation": "pay_plan_invoice",
+    "method": "POST",
+    "path": "/v1/billing/plan/pay",
+    "scope": "billing:write",
+    "request_schema": "PayPlanInvoiceRequest",
+    "query_schema": null,
+    "response_schema": "PlanInvoicePaymentResponse",
+    "idempotency_key": "required",
+    "dry_run": "refused",
     "trace_id_header": "none"
   },
   {
@@ -1305,6 +1390,7 @@
     "query_schema": null,
     "response_schema": "TopupResponse",
     "idempotency_key": "supported",
+    "dry_run": "refused",
     "trace_id_header": "none"
   },
   {
@@ -1329,8 +1415,9 @@
     "query_schema": null,
     "response_schema": "BillingPaymentMethodResponse",
     "idempotency_key": "supported",
+    "dry_run": "refused",
     "trace_id_header": "none",
-    "notes": "Saves a card after SetupIntent confirmation. When a failed automatic top-up turned auto top-up off, saving a card turns it back on and points it at this card, with no immediate charge; a configuration turned off with PUT /v1/billing/auto-topup, by deleting its card, or by a full refund of a cash top-up, stays off. A refund pause is re-armed only with PUT /v1/billing/auto-topup enabled: true. Honors Idempotency-Key; a duplicate sent while the first request is still in flight returns 409 idempotency_key_in_progress — retry after the original finishes."
+    "notes": "Saves a card after SetupIntent confirmation. When a failed automatic top-up turned auto top-up off, saving a card turns it back on and points it at this card, with no immediate charge; a configuration turned off with PUT /v1/billing/auto-topup, by deleting its card, or by a full refund of a cash top-up, stays off. A refund pause is re-armed only with PUT /v1/billing/auto-topup enabled: true. Honors Idempotency-Key; a matching duplicate can replay the stored response after waiting. If the first request is still in flight after the wait, you get 409 idempotency_key_in_progress — retry after the original finishes."
   },
   {
     "resource": "billing",
@@ -1342,6 +1429,7 @@
     "query_schema": null,
     "response_schema": "BillingPaymentMethodSetupIntentResponse",
     "idempotency_key": "supported",
+    "dry_run": "refused",
     "trace_id_header": "none"
   },
   {
@@ -1354,8 +1442,9 @@
     "query_schema": null,
     "response_schema": "BillingPaymentMethodResponse",
     "idempotency_key": "supported",
+    "dry_run": "refused",
     "trace_id_header": "none",
-    "notes": "Makes an active saved card the default. When a failed automatic top-up turned auto top-up off, this turns it back on and points it at this card, with no immediate charge; a configuration turned off with PUT /v1/billing/auto-topup, by deleting its card, or by a full refund of a cash top-up, stays off. A refund pause is re-armed only with PUT /v1/billing/auto-topup enabled: true. Honors Idempotency-Key; a duplicate sent while the first request is still in flight returns 409 idempotency_key_in_progress — retry after the original finishes."
+    "notes": "Makes an active saved card the default. When a failed automatic top-up turned auto top-up off, this turns it back on and points it at this card, with no immediate charge; a configuration turned off with PUT /v1/billing/auto-topup, by deleting its card, or by a full refund of a cash top-up, stays off. A refund pause is re-armed only with PUT /v1/billing/auto-topup enabled: true. Honors Idempotency-Key; a matching duplicate can replay the stored response after waiting. If the first request is still in flight after the wait, you get 409 idempotency_key_in_progress — retry after the original finishes."
   },
   {
     "resource": "billing",
@@ -1367,6 +1456,7 @@
     "query_schema": null,
     "response_schema": "BillingPaymentMethodResponse",
     "idempotency_key": "supported",
+    "dry_run": "refused",
     "trace_id_header": "none"
   },
   {
@@ -1392,8 +1482,9 @@
     "query_schema": null,
     "response_schema": "AutoTopupConfigResponse",
     "idempotency_key": "supported",
+    "dry_run": "refused",
     "trace_id_header": "none",
-    "notes": "Replaces the configuration. enabled: true turns auto top-up on, including a configuration a failed automatic top-up or full refund of a cash top-up turned off; enabled: false keeps it off even when a card is saved later. A full cash refund pause reads enabled: false and blocks new auto top-ups until these settings are saved again with enabled: true; later automatic activity or card changes do not acknowledge the refund. When it ends enabled and the balance is already at or below threshold_brl, the write starts one automatic top-up of amount_brl on the saved card immediately, unless one is pending, and last_triggered_at shows it; otherwise the next one starts when a usage debit, phone-management fee, phone-purchase reservation, payment fee, or rental-receivable settlement leaves the balance at or below threshold_brl, regardless of its prior balance, unless one is pending. Auto top-up never starts for a suspended organization. The watchdog also checks enabled, unpaused configurations with a wallet at or below the threshold and no pending automatic top-up, currently every 15 minutes. After a card re-arm the next such debit or watchdog run can start one. If credit from the top-up leaves the wallet at or below the threshold, the next such debit or watchdog run can start another of amount_brl; the charge is never resized to the shortfall. Honors Idempotency-Key; a duplicate sent while the first request is still in flight returns 409 idempotency_key_in_progress — retry after the original finishes."
+    "notes": "Replaces the configuration. enabled: true turns auto top-up on, including a configuration a failed automatic top-up or full refund of a cash top-up turned off; enabled: false keeps it off even when a card is saved later. A full cash refund pause reads enabled: false and blocks new auto top-ups until these settings are saved again with enabled: true; later automatic activity or card changes do not acknowledge the refund. When it ends enabled and the balance is already at or below threshold_brl, the write starts one automatic top-up of amount_brl on the saved card immediately, unless one is pending, and last_triggered_at shows it; otherwise the next one starts when a usage debit, phone-purchase reservation, or payment fee leaves the balance at or below threshold_brl, regardless of its prior balance, unless one is pending. Auto top-up never starts for a suspended organization. The watchdog also checks enabled, unpaused configurations with a wallet at or below the threshold and no pending automatic top-up, currently every 15 minutes. After a card re-arm the next such debit or watchdog run can start one. If credit from the top-up leaves the wallet at or below the threshold, the next such debit or watchdog run can start another of amount_brl; the charge is never resized to the shortfall. Honors Idempotency-Key; a matching duplicate can replay the stored response after waiting. If the first request is still in flight after the wait, you get 409 idempotency_key_in_progress — retry after the original finishes."
   },
   {
     "resource": "billing",
@@ -1404,18 +1495,6 @@
     "request_schema": null,
     "query_schema": "ListLedgerEntriesQuery",
     "response_schema": "ListLedgerEntriesResponse",
-    "idempotency_key": "none",
-    "trace_id_header": "none"
-  },
-  {
-    "resource": "billing",
-    "operation": "list_phone_management",
-    "method": "GET",
-    "path": "/v1/billing/phone-management",
-    "scope": "billing:read",
-    "request_schema": null,
-    "query_schema": "ListPhoneManagementQuery",
-    "response_schema": "ListPhoneManagementResponse",
     "idempotency_key": "none",
     "trace_id_header": "none"
   },
@@ -1483,6 +1562,7 @@
     "query_schema": null,
     "response_schema": "ContactResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -1495,6 +1575,7 @@
     "query_schema": null,
     "response_schema": "ContactResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -1507,6 +1588,7 @@
     "query_schema": null,
     "response_schema": "BulkImportContactsResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -1531,6 +1613,7 @@
     "query_schema": null,
     "response_schema": "ContactDataExportResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -1543,6 +1626,7 @@
     "query_schema": null,
     "response_schema": "ContactErasureResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -1555,6 +1639,7 @@
     "query_schema": null,
     "response_schema": "FeedbackReceiptResponse",
     "idempotency_key": "required",
+    "dry_run": "supported",
     "trace_id_header": "supported",
     "notes": "Agent-facing failure reporting (ADR-025). Any valid live or sandbox key; no scope required; Idempotency-Key mandatory. Accepted even when production credit is exhausted. Submitter-asserted related_error and a flat string context are stored as untrusted data; tenant provenance is server-derived. Content is credential-redacted before storage. Returns a minimal receipt that never echoes the report."
   },
@@ -1581,6 +1666,19 @@
     "response_schema": "PublicFeedbackReportResponse",
     "idempotency_key": "none",
     "trace_id_header": "none"
+  },
+  {
+    "resource": "feedback",
+    "operation": "reply",
+    "method": "POST",
+    "path": "/v1/feedback/:id/messages",
+    "scope": "none",
+    "request_schema": "ReplyToFeedbackRequest",
+    "query_schema": null,
+    "response_schema": "PublicFeedbackReportResponse",
+    "idempotency_key": "required",
+    "dry_run": "supported",
+    "trace_id_header": "supported"
   },
   {
     "resource": "fiscal",
@@ -1644,6 +1742,7 @@
     "query_schema": null,
     "response_schema": "FlowResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -1680,6 +1779,7 @@
     "query_schema": null,
     "response_schema": "FlowResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -1705,6 +1805,7 @@
     "query_schema": null,
     "response_schema": "GroupEligibilityResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none",
     "notes": "Accepts a WhatsApp Business groups eligibility check (202) and returns the stored answer with check_requested_at set; a worker reads the facts from Meta (production) or answers eligible (sandbox), and GET /v1/groups/eligibility then shows the result. The API never calls Meta. A phone number outside the key environment returns 404 phone_number_not_found."
   },
@@ -1718,6 +1819,7 @@
     "query_schema": null,
     "response_schema": "GroupResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none",
     "notes": "Accepts a WhatsApp Business group (202) with status pending and a Tyxter group id; the API never calls Meta. A new group stays pending until a Tyxter worker resolves its create outcome. Refused with 422 group_phone_number_not_eligible only when the stored eligibility answer for the number is not_eligible."
   },
@@ -1757,6 +1859,7 @@
     "query_schema": null,
     "response_schema": "GroupResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none",
     "notes": "Deletes one WhatsApp Business group (202); the API never calls Meta. An active group becomes deleting and a Tyxter worker deletes it (sandbox: deleted; production: deleted, or back to active with failure, from the outcome Meta reports); a failed group becomes deleted with no provider call; a deleting group accepts reconciliation and a controlled retry only after provider presence is confirmed; a deleted group is returned unchanged; a pending group returns 409 group_not_active. Stays available when the groups feature family is disabled."
   },
@@ -1783,6 +1886,7 @@
     "query_schema": null,
     "response_schema": "TyxterErrorResponse",
     "idempotency_key": "none",
+    "dry_run": "refused",
     "trace_id_header": "none",
     "notes": "Authenticated teaching-only route for a pasted unencoded personal WhatsApp invite link. Returns 422 personal_whatsapp_group_not_supported without echoing the invite code, reading or changing a Group. Stays available when groups is disabled; no idempotency receipt or standalone SDK method."
   },
@@ -1809,6 +1913,7 @@
     "query_schema": null,
     "response_schema": "TyxterErrorResponse",
     "idempotency_key": "none",
+    "dry_run": "refused",
     "trace_id_header": "none",
     "notes": "Authenticated teaching-only route for a pasted unencoded personal WhatsApp invite link. Returns 422 personal_whatsapp_group_not_supported without echoing the invite code, reading or changing a Group. Stays available when groups is disabled; no idempotency receipt or standalone SDK method."
   },
@@ -1835,6 +1940,7 @@
     "query_schema": null,
     "response_schema": "TyxterErrorResponse",
     "idempotency_key": "none",
+    "dry_run": "refused",
     "trace_id_header": "none",
     "notes": "Authenticated teaching-only route for a pasted unencoded personal WhatsApp invite link. Returns 422 personal_whatsapp_group_not_supported without echoing the invite code, reading or changing a Group. Stays available when groups is disabled; no idempotency receipt or standalone SDK method."
   },
@@ -1848,6 +1954,7 @@
     "query_schema": null,
     "response_schema": "GroupResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none",
     "notes": "Resets the invite link of one active WhatsApp Business group (202); the API never calls Meta and the group stays active. A Tyxter worker then replaces the stored invite_link (sandbox: a new sandbox link; production: the link Meta returns), or records failure with the old link kept. Any other status returns 409 group_not_active. A same-key replay never resets again. Refused with 403 feature_disabled when the groups feature family is disabled."
   },
@@ -1861,6 +1968,7 @@
     "query_schema": null,
     "response_schema": "LLMRouteResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -1885,6 +1993,7 @@
     "query_schema": "LLMRouteTargetQuery",
     "response_schema": "LLMRouteResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -1909,6 +2018,7 @@
     "query_schema": "LLMRouteTargetQuery",
     "response_schema": "DeleteLLMRouteResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -1921,6 +2031,7 @@
     "query_schema": null,
     "response_schema": "LLMCompletionResponse",
     "idempotency_key": "supported",
+    "dry_run": "refused",
     "trace_id_header": "supported"
   },
   {
@@ -1969,8 +2080,9 @@
     "query_schema": null,
     "response_schema": "PhoneNumberMutationResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none",
-    "notes": "Sandbox requests provision a simulated number and return 202 with the requested phone; sandbox provisioning is KYC-free, capped by neither number limit, and does not reserve or debit balance. A production request rents nothing: it creates a rental order as POST /v1/phone-numbers/orders does and returns 409 conflict with stable code phone_number_rental_approval_required, whose error.details.order carries the order id, approval_url and expires_at, with the error.feedback pointer; an organization owner or admin approves or declines the order in the dashboard, no API key can approve it, and GET /v1/phone-numbers/orders/:order_id follows it. The 409 already created the order, so a client must not also create one with POST /v1/phone-numbers/orders. A replay of the same Idempotency-Key returns the same 409 for the same order; without a key each request creates a new order. Before the order is written, production requests require a verified business identity (KYC). When PHONE_PROVISIONING_REQUIRE_BILLING_WHATSAPP is enabled (default false), they also require a current verified owner/admin billing WhatsApp recipient with explicit transactional consent; startup rejects that enabled policy without valid paired AUTH_WA_SIGNUP proof settings. The recipient is an operational contact, never the legal KYC phone. Missing identity fails with 403 authorization_error and stable code kyc_required (no identity / rejected) or kyc_pending (submitted and awaiting approval, which can be manual review by a Tyxter operator); under the enabled policy, missing or stale recipient evidence fails with billing_whatsapp_required. Production requests then enforce two number limits in order — the subscription plan phone-number allowance, which counts numbers of both kinds (FREE 1 / STANDARD 3 / GROWTH no fixed limit), returning 402 payment_required with stable code plan_phone_limit_reached, and then a per-organization limit on concurrently held Tyxter-provisioned (Salvy) numbers (FREE 1 / STANDARD 3 / GROWTH 10 by default, raised per organization on request) returning 409 conflict with stable code phone_number_limit_reached — release a Tyxter-provisioned number to free its slot, or contact us to raise the limit. When the rental price or a charge date cannot be determined it fails with 503 phone_number_rental_preview_unavailable and creates nothing. Nothing is reserved before the approval. All provision requests share a per-organization rate limit with order creation (burst 5, sustained 10/hour) returning 429 rate_limited with Retry-After."
+    "notes": "Sandbox requests provision a simulated number and return 202 with the requested phone; sandbox provisioning is KYC-free, capped by neither number limit, and does not reserve or debit balance. A production request creates an order for a WhatsApp-only line rented from Tyxter as POST /v1/phone-numbers/orders does and returns 409 conflict with stable code phone_number_rental_approval_required, whose error.details.order carries the order id, approval_url and expires_at, with the error.feedback pointer. The line works only through Meta’s Cloud API. It supports no regular SMS, voice calls or mobile data, and cannot be used in the WhatsApp or WhatsApp Business phone app. The dashboard shows the only SMS it receives: the WhatsApp verification code. An organization owner or admin approves or declines the order in the dashboard. GET /v1/phone-numbers/orders/:order_id follows it, and API keys cannot approve it. The rental starts only after approval. The 409 already created the order, so a client must not also create one with POST /v1/phone-numbers/orders. A replay of the same Idempotency-Key returns the same 409 for the same order; without a key each request creates a new order. A dry run creates no order: in production it answers the same 409 without error.details.order. Before the order is written, production requests require a verified business identity (KYC). Missing identity fails with 403 authorization_error and stable code kyc_required (no identity / rejected) or kyc_pending (submitted and awaiting approval, which can be manual review by a Tyxter operator). Production requests then enforce two number limits in order — the subscription plan phone-number allowance, which counts numbers of both kinds (FREE 1 / STANDARD 3 / GROWTH no fixed limit), returning 402 payment_required with stable code plan_phone_limit_reached, and then a per-organization limit on concurrently held lines rented from Tyxter (FREE 1 / STANDARD 3 / GROWTH 10 by default, raised per organization on request) returning 409 conflict with stable code phone_number_limit_reached — cancel the line’s renewal if eligible and retry, or contact us to raise the limit. Neither limit counts a rented line whose renewal is cancelled: it stops counting at once and keeps working until its month-end release. Until that release, lines whose renewal is cancelled still count toward a ceiling of twice your limit on rented lines; past it, the same 409 asks you to retry after their release or contact us. When the rental price or a charge date cannot be determined it fails with 503 phone_number_rental_preview_unavailable and creates nothing. Nothing is reserved before the approval. All provision requests share a per-organization rate limit with order creation (burst 5, sustained 10/hour) returning 429 rate_limited with Retry-After."
   },
   {
     "resource": "phone_numbers",
@@ -1982,8 +2094,9 @@
     "query_schema": null,
     "response_schema": "PhoneNumberOrderResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none",
-    "notes": "Creates a rental order for one Tyxter-provisioned number and returns 201. A production order runs the provision checks in their order (verified business identity, the optional billing WhatsApp recipient, the plan phone-number allowance and the Tyxter-provisioned number limit) and reserves nothing: it returns status awaiting_approval with the priced preview, terms_version, expires_at (24 hours after the preview) and an approval_url to hand to an organization owner or admin, who approves or declines it in the dashboard. No API key can approve an order. When the rental price or a charge date cannot be determined it fails with 503 phone_number_rental_preview_unavailable and creates nothing. A sandbox order is approved on creation with a free preview and starts the simulated provisioning at once. Order creation shares the per-organization provision rate limit (burst 5, sustained 10/hour). A replay of the same Idempotency-Key returns the order as it was created; read GET /v1/phone-numbers/orders/:order_id for its current status."
+    "notes": "Creates a rental order and returns 201. In production, the order is for a WhatsApp-only line rented from Tyxter. The line works only through Meta’s Cloud API. It supports no regular SMS, voice calls or mobile data, and cannot be used in the WhatsApp or WhatsApp Business phone app. The dashboard shows the only SMS it receives: the WhatsApp verification code. A production order runs the provision checks in their order (verified business identity, the plan phone-number allowance and the limit on lines rented from Tyxter) and reserves nothing: it returns status awaiting_approval with the priced preview, terms_version, expires_at (24 hours after the preview) and an approval_url to hand to an organization owner or admin, who approves or declines it in the dashboard. No API key can approve an order. When the rental price or a charge date cannot be determined it fails with 503 phone_number_rental_preview_unavailable and creates nothing. A sandbox order is approved on creation with a free preview and starts the simulated provisioning at once. Order creation shares the per-organization provision rate limit (burst 5, sustained 10/hour). A replay of the same Idempotency-Key returns the order as it was created; read GET /v1/phone-numbers/orders/:order_id for its current status."
   },
   {
     "resource": "phone_numbers",
@@ -1996,7 +2109,7 @@
     "response_schema": "PhoneNumberOrderResponse",
     "idempotency_key": "none",
     "trace_id_header": "none",
-    "notes": "Returns the rental order in the API key project and environment with its current status: awaiting_approval, approved, declined, expired (failure carries phone_number_order_expired or phone_number_order_terms_changed; declined carries phone_number_order_declined), then provisioning, fulfilled or failed as the approved number progresses. An unknown or foreign order id returns 404 phone_number_order_not_found."
+    "notes": "Returns the order for a WhatsApp-only line rented from Tyxter or its sandbox simulation, scoped to the API key project and environment with its current status: awaiting_approval, approved, declined, expired (failure carries phone_number_order_expired or phone_number_order_terms_changed; declined carries phone_number_order_declined), then provisioning, fulfilled or failed as the approved number progresses. An unknown or foreign order id returns 404 phone_number_order_not_found."
   },
   {
     "resource": "phone_numbers",
@@ -2008,6 +2121,7 @@
     "query_schema": null,
     "response_schema": "PhoneNumberMutationResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -2020,6 +2134,7 @@
     "query_schema": null,
     "response_schema": "PhoneNumberResponse",
     "idempotency_key": "required",
+    "dry_run": "supported",
     "trace_id_header": "none",
     "notes": "Imports exactly one explicitly selected cached account-owned Salvy resource. The phone remains source=byon with provider_number_id=null; no discovery request creates a phone or calls Salvy. Production admission shares the plan phone allowance with connect, rental orders (which a production provision creates), and Embedded Signup; a transfer stays within one environment kind and admits no phone."
   },
@@ -2033,6 +2148,7 @@
     "query_schema": null,
     "response_schema": "PhoneNumberResponse",
     "idempotency_key": "required",
+    "dry_run": "supported",
     "trace_id_header": "none",
     "notes": "Queues independent same-environment Meta WABA membership validation for an imported customer Salvy resource. A connected Salvy account alone never activates messaging."
   },
@@ -2051,6 +2167,19 @@
   },
   {
     "resource": "phone_numbers",
+    "operation": "retrieve_rental_contract",
+    "method": "GET",
+    "path": "/v1/phone-numbers/:phone_number_id/rental-contract",
+    "scope": "phone_numbers:read",
+    "request_schema": null,
+    "query_schema": null,
+    "response_schema": "PhoneRentalContractResponse",
+    "idempotency_key": "none",
+    "trace_id_header": "none",
+    "notes": "Reads the approval record for a WhatsApp-only line rented from Tyxter through the phone’s current scope: recorded, unrecorded or not_applicable. The order preview is historical; current_terms points to today’s terms, not proof of accepted text. Available during credit exhaustion. Unknown and out-of-scope phones return identical 404 phone_number_not_found."
+  },
+  {
+    "resource": "phone_numbers",
     "operation": "request_meta_diagnostics",
     "method": "POST",
     "path": "/v1/phone-numbers/:phone_number_id/meta-diagnostics",
@@ -2059,6 +2188,7 @@
     "query_schema": null,
     "response_schema": "MetaDiagnosticsResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none",
     "notes": "Accepts a check (202) and returns the stored answer; poll GET for the worker result. Honors Idempotency-Key. Requests normally coalesce for 60 seconds; changing the sandbox scenario may enqueue earlier. Both REST routes answer during credit exhaustion; an unknown or foreign phone returns 404 phone_number_not_found."
   },
@@ -2085,8 +2215,9 @@
     "query_schema": null,
     "response_schema": "PhoneNumberResponse",
     "idempotency_key": "none",
+    "dry_run": "supported",
     "trace_id_header": "none",
-    "notes": "Marks the number disconnected, emits phone_number.disconnected and is a no-op on terminal rows. It does not release the number: a production Tyxter-rented (Salvy) number keeps its monthly rental until it is released through POST /v1/phone-numbers/:phone_number_id/release; the release request (status release_requested) stops further monthly charges. An unknown or out-of-scope phone id returns 404 phone_number_not_found."
+    "notes": "Disconnect a number from Tyxter. For an eligible number, Tyxter marks its record disconnected and emits phone_number.disconnected. This action makes no Meta call, leaves the Meta registration in place, does not free the number for WhatsApp onboarding elsewhere, and does not end a rental. To free a number that is alone on its Meta WhatsApp connection, use POST /v1/phone-numbers/{phone_number_id}/disconnect-from-meta. It is a no-op on eligible terminal rows. Held or unresolved production WhatsApp-only lines rented from Tyxter return 409 phone_number_rental_action_required before any change or terminal no-op. To cancel the line’s renewal while it is active, verifying or disconnected, use POST /v1/phone-numbers/{phone_number_id}/cancel-renewal. For any other held or unresolved rental, including a failed one, contact support through POST /v1/feedback with its phone number id. An unknown or out-of-scope phone id returns 404 phone_number_not_found."
   },
   {
     "resource": "phone_numbers",
@@ -2098,8 +2229,9 @@
     "query_schema": null,
     "response_schema": "PhoneNumberResponse",
     "idempotency_key": "required",
+    "dry_run": "supported",
     "trace_id_header": "none",
-    "notes": "Ends optional customer-Salvy management while preserving the same BYON phone and Meta link."
+    "notes": "Ends the Salvy import link while preserving the same BYON phone and Meta link."
   },
   {
     "resource": "phone_numbers",
@@ -2111,8 +2243,37 @@
     "query_schema": null,
     "response_schema": "PhoneNumberResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none",
-    "notes": "Returns 202. A Salvy number moves to release_requested and a worker cancels it at Salvy; the row becomes released, with phone_number.released, once Salvy accepts the cancellation or reports the line already gone, and other Salvy failures are retried while it stays release_requested. A BYON number moves directly to released. A replay on a terminal row returns it unchanged. An unknown or out-of-scope phone id returns 404 phone_number_not_found. A production Salvy number whose E.164 is connected through another production phone number of the organization returns 409 phone_number_in_use_elsewhere and nothing is cancelled; support moves the rental onto the connected phone number."
+    "notes": "Held or unresolved production WhatsApp-only lines rented from Tyxter return 409 phone_number_rental_action_required without changes. To cancel the line’s renewal while it is active, verifying or disconnected, use POST /v1/phone-numbers/{phone_number_id}/cancel-renewal. For any other held or unresolved rental, including a failed one, contact support through POST /v1/feedback with its phone number id. Eligible requests return 202. Eligible rented lines that still need release move to release_requested for worker processing. The worker marks the number released and emits phone_number.released once Tyxter’s carrier accepts the cancellation or reports the line already gone. Other carrier failures are retried while the number stays release_requested. A line you own moves directly to released in Tyxter. Moving an imported Salvy line to released ends its import link. A failed line keeps its link for another registration attempt. Use convert-to-byon to unlink it. In production, the line stays in your Salvy account. A fresh request leaves an eligible terminal row unchanged. A retry with the same unexpired Idempotency-Key returns the original 202 receipt. Retrieve the phone for its current status. An unknown or out-of-scope phone id returns 404 phone_number_not_found. A held production line rented from Tyxter whose number is connected through another production phone number in the organization also returns 409 phone_number_rental_action_required without changes. Contact support through POST /v1/feedback with the phone number id so support can move the rental onto the connected phone record."
+  },
+  {
+    "resource": "phone_numbers",
+    "operation": "cancel_renewal",
+    "method": "POST",
+    "path": "/v1/phone-numbers/:phone_number_id/cancel-renewal",
+    "scope": "phone_numbers:write",
+    "request_schema": null,
+    "query_schema": null,
+    "response_schema": "phoneNumberCancelRenewalResponseSchema",
+    "idempotency_key": "supported",
+    "dry_run": "supported",
+    "trace_id_header": "none",
+    "notes": "Returns 200 { phone_number_id, release_date } for an active, verifying or disconnected production WhatsApp-only line rented from Tyxter. Cancellation is irreversible. The line keeps serving until release on the last UTC day, 12:00–18:00 UTC. The current month remains charged. Charges stop for later months. It stops counting toward the plan phone-number allowance and the limit on rented lines at once, so a replacement line can be ordered the same day; until its release it still counts toward a ceiling of twice the rented-line limit. Repeats return the same date. The last valid cancellation time is 11:59:59 UTC on the last day. From 12:00 UTC on the last day until 00:00 UTC on the 1st, new requests return 409 phone_number_renewal_cancel_window_closed with error.details.reopens_at. Cancellation on the 1st releases at that month’s end. Its 00:05 UTC charge still applies. Ineligible numbers return 409 phone_number_renewal_not_cancellable. Unknown or out-of-scope ids return 404 phone_number_not_found. Requires phone_numbers:write and remains available during credit exhaustion."
+  },
+  {
+    "resource": "phone_numbers",
+    "operation": "disconnect_from_meta",
+    "method": "POST",
+    "path": "/v1/phone-numbers/:phone_number_id/disconnect-from-meta",
+    "scope": "provider_connections:write",
+    "request_schema": null,
+    "query_schema": null,
+    "response_schema": "DeleteProviderConnectionResponse",
+    "idempotency_key": "supported",
+    "dry_run": "supported",
+    "trace_id_header": "none",
+    "notes": "Disconnects a number from Meta (WhatsApp) for any line source. It applies when the number is the only number its environment’s Meta WhatsApp connection serves: Tyxter disconnects that connection, frees the number for WhatsApp onboarding in another environment or organization, and returns 200 with the disconnected connection, as DELETE /v1/provider-connections/{connection_id} does. The phone line is not touched: a WhatsApp-only line rented from Tyxter stays active and billed and keeps showing its WhatsApp verification code, so you can connect it to WhatsApp again with Embedded Signup; a line you own is marked disconnected. Tyxter makes no Meta call: the number stays registered on its WhatsApp Business Account. Until the number is connected again, Tyxter drops the messages and status updates Meta sends for it: they are not stored or delivered to your webhooks, and reconnecting does not recover them. A repeat while the connection stays disconnected returns the same connection; send an Idempotency-Key to make a retry safe. A number that shares the connection with other numbers in the environment or is not the number the connection was set up with, and any number while the connection is still onboarding one, returns 409 phone_number_meta_connection_shared; disconnecting the connection itself disconnects every number on it. A number with no connected Meta WhatsApp connection of its own returns 409 phone_number_not_linked_to_meta. Unknown or out-of-scope ids return 404 phone_number_not_found. Requires provider_connections:write."
   },
   {
     "resource": "phone_numbers",
@@ -2124,6 +2285,7 @@
     "query_schema": null,
     "response_schema": "PhoneNumberResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none",
     "notes": "Moves the number to another project/environment of the same kind in the organization. Refusals: 400 invalid_transfer_request (malformed body), phone_number_confirmation_mismatch, phone_number_transfer_same_environment or phone_number_transfer_environment_kind_mismatch; 403 feature_disabled when the target environment disabled provisioning; 404 phone_number_not_found (unknown phone, or a key outside the stated source) or target_environment_not_found; 409 phone_number_not_transferable (non-transferable status) or phone_number_conflict (the E.164 or Meta phone id is already held in the target)."
   },
@@ -2161,6 +2323,7 @@
     "query_schema": null,
     "response_schema": "ProviderCredentialSetupSessionResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none",
     "notes": "Supports capability-specific targets including production-only openai.stt; sandbox rejects that target with provider_credential_setup_stt_sandbox_unsupported because its deterministic transcription simulator needs no provider credential. During the safe two-phase BYOK rollout, openai.stt returns transcription_byok_runtime_inactive before validation or persistence and is retryable with the same Idempotency-Key after activation. The browser handoff accepts credentials; this public request and response never carry a plaintext provider secret."
   },
@@ -2187,6 +2350,7 @@
     "query_schema": null,
     "response_schema": "MetaSignupSessionResponse",
     "idempotency_key": "required",
+    "dry_run": "supported",
     "trace_id_header": "none",
     "notes": "Idempotency-Key is required so the one-time launch bearer can be deterministically replayed without storing plaintext."
   },
@@ -2210,7 +2374,7 @@
     "scope": "provider_connections:read",
     "request_schema": null,
     "query_schema": null,
-    "response_schema": "ProviderConnectionResponse",
+    "response_schema": "ProviderConnectionReadResponse",
     "idempotency_key": "none",
     "trace_id_header": "none"
   },
@@ -2224,6 +2388,7 @@
     "query_schema": null,
     "response_schema": "ProviderConnectionResponse",
     "idempotency_key": "required",
+    "dry_run": "supported",
     "trace_id_header": "none",
     "notes": "Creates a pending customer-owned Salvy connection. Production uses the Salvy adapter; sandbox uses the same sealed lifecycle with a deterministic provider-free simulator. Validation and discovery run asynchronously in the provider worker; the API never calls Salvy on this request."
   },
@@ -2237,6 +2402,7 @@
     "query_schema": null,
     "response_schema": "MetaConnectionMutationResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none",
     "notes": "Answers 202 with the connection and its queued operation (kind meta_oauth_exchange); the API never calls Meta on this request. The provider worker sends the sealed single-use code to Meta at most once, never twice, completes Embedded Signup and connects the row or fails the operation with a stable error_code; poll GET /v1/provider-connections/{connection_id} until operation.state is succeeded or failed. A newer registration, token rotation or complete-registration that replaces it changes operation.kind; a newer code exchange (including a hosted Embedded Signup completion's) replaces it under the same kind. operation becomes null instead when a credential write from an older API image replaced it. The same code posted again while its exchange is queued returns that exchange's connection."
   },
@@ -2262,6 +2428,7 @@
     "query_schema": null,
     "response_schema": "MetaConnectionMutationResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none",
     "notes": "Finishes a pending Meta WhatsApp connection from its stored credentials. No request body. Answers 202 with the still-pending connection and its queued operation (kind meta_registration_completion); the API never calls Meta on this request. The provider worker re-runs the remaining signup steps and the credential validation from the stored token and connects the row or fails the operation with a stable error_code, leaving the connection pending. Poll GET /v1/provider-connections/{connection_id} until operation.state is succeeded or failed, or operation.kind changes because a newer registration, OAuth code exchange or token rotation replaced it, or operation is null because a credential write from an older API image replaced it. A complete-registration posted while one is queued returns that queued one and queues nothing."
   },
@@ -2275,8 +2442,9 @@
     "query_schema": null,
     "response_schema": "ProviderConnectionResponse",
     "idempotency_key": "required",
+    "dry_run": "supported",
     "trace_id_header": "none",
-    "notes": "Queues candidate-key validation. The current stored Salvy credential is retained while the candidate is checked; the candidate is validated only after its connection reaches connected."
+    "notes": "Queues candidate-key validation and keeps the current key until promotion. The salvy.operation field shows the latest operation. Match its id to the 202 receipt before interpreting the result. Its kind is initial_validation, rotation or discovery. Older receipts can omit both fields. While the rotation result is still current, succeeded means Tyxter promoted the key and failed means Tyxter kept the previous key. Read salvy.operation.error_code for the reason. If another operation replaced the result, a change in salvy.credential_hint to the candidate’s expected hint confirms promotion if no other credential change intervened. The hint is the current key’s last four characters, or null for keys of four characters or fewer. Matching hints cannot confirm the outcome once the operation result has been replaced."
   },
   {
     "resource": "provider_connections",
@@ -2288,8 +2456,9 @@
     "query_schema": null,
     "response_schema": "ProviderConnectionResponse",
     "idempotency_key": "required",
+    "dry_run": "supported",
     "trace_id_header": "none",
-    "notes": "Queues a refresh of the persisted Salvy inventory snapshot using the current stored credential on a connected connection. The API serves the existing snapshot until the worker completes."
+    "notes": "Queues a refresh using the connected Salvy credential. A new production refresh without coverage returns 403 salvy_byok_subscription_required and queues nothing. The list serves the account snapshot as soon as it is stored. WhatsApp code reads follow for live production imports whose matching listed line is active. Inactive or absent lines are skipped. An SMS read failure leaves the list available and the worker checks the remaining active lines before settling as failed. Loss of connection or attachment authority, or plan coverage, stops further reads and can fail the operation with salvy_connection_unavailable."
   },
   {
     "resource": "provider_connections",
@@ -2301,7 +2470,8 @@
     "query_schema": "CursorPaginationQuery",
     "response_schema": "ListSalvyNumbersResponse",
     "idempotency_key": "none",
-    "trace_id_header": "none"
+    "trace_id_header": "none",
+    "notes": "The top-level discovered_at is the time of the saved account-list read for this page, or null before a list is stored."
   },
   {
     "resource": "provider_connections",
@@ -2313,6 +2483,7 @@
     "query_schema": null,
     "response_schema": "DeleteProviderConnectionResponse",
     "idempotency_key": "none",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -2349,8 +2520,23 @@
     "query_schema": null,
     "response_schema": "MessageResponse",
     "idempotency_key": "supported",
+    "dry_run": "refused",
     "trace_id_header": "supported",
-    "notes": "Sandbox keys only. Creates a deterministic inbound message for local webhook and flow testing."
+    "notes": "Sandbox keys only. Creates a deterministic inbound message for local webhook and flow testing. A 403 authorization_error can carry account_suspended for a suspended organization, insufficient_scope for a key without sandbox:write, or phone_service_suspended when the scoped receiving identity check prevents simulated media storage."
+  },
+  {
+    "resource": "sandbox",
+    "operation": "create_message_echo",
+    "method": "POST",
+    "path": "/v1/sandbox/message-echoes",
+    "scope": "sandbox:write",
+    "request_schema": "SandboxMessageEchoRequest",
+    "query_schema": null,
+    "response_schema": "SandboxMessageEchoResponse",
+    "idempotency_key": "supported",
+    "dry_run": "refused",
+    "trace_id_header": "supported",
+    "notes": "Sandbox keys only. Records a simulated WhatsApp Business app text echo, edit, or revoke."
   },
   {
     "resource": "sandbox",
@@ -2362,6 +2548,7 @@
     "query_schema": null,
     "response_schema": "TemplateResponse",
     "idempotency_key": "supported",
+    "dry_run": "refused",
     "trace_id_header": "supported",
     "notes": "Sandbox keys only. Forces rejected, paused, or disabled template provider states for send-refusal tests."
   },
@@ -2375,6 +2562,7 @@
     "query_schema": null,
     "response_schema": "PaymentResponse",
     "idempotency_key": "supported",
+    "dry_run": "refused",
     "trace_id_header": "supported",
     "notes": "Sandbox keys only. Forces paid, failed, expired, or cancelled payment request states and emits the matching customer-visible payment event."
   },
@@ -2388,6 +2576,7 @@
     "query_schema": null,
     "response_schema": "GroupResponse",
     "idempotency_key": "supported",
+    "dry_run": "refused",
     "trace_id_header": "none",
     "notes": "Sandbox keys only (400 sandbox_group_participant_sandbox_only otherwise). Simulates Meta reporting that a participant joined (action join) or was removed (action remove) on an active WhatsApp Business group and returns the group with its participants (200). A join of a current member or a removal of a non-member changes nothing and writes no event, so a replay with or without Idempotency-Key never records the fact twice. A ninth joined participant returns 409 group_participant_limit_reached (Meta documents a cap of eight). Any status other than active returns 409 group_not_active. Refused with 403 feature_disabled when the groups feature family is disabled."
   },
@@ -2401,6 +2590,7 @@
     "query_schema": null,
     "response_schema": "SandboxLLMFailureResponse",
     "idempotency_key": "supported",
+    "dry_run": "refused",
     "trace_id_header": "supported",
     "notes": "Sandbox keys only. Arms a one-shot (or TTL-bounded) LLM provider failure the next completion will surface, so integrators can test their error handling deterministically. Re-arming replaces the current fixture."
   },
@@ -2414,6 +2604,7 @@
     "query_schema": null,
     "response_schema": "TemplateResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -2426,6 +2617,7 @@
     "query_schema": null,
     "response_schema": "TemplateGenerationResponse",
     "idempotency_key": "supported",
+    "dry_run": "refused",
     "trace_id_header": "none",
     "notes": "Uses Tyxter platform-owned template generation credentials to draft an approved-ready WhatsApp template from a short business description."
   },
@@ -2463,6 +2655,7 @@
     "query_schema": null,
     "response_schema": "TemplateResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -2475,6 +2668,7 @@
     "query_schema": null,
     "response_schema": "TemplateResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -2487,6 +2681,7 @@
     "query_schema": null,
     "response_schema": "TemplateResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -2511,6 +2706,7 @@
     "query_schema": null,
     "response_schema": "TemplateCostEstimateResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -2523,6 +2719,7 @@
     "query_schema": null,
     "response_schema": "TemplateResponse",
     "idempotency_key": "none",
+    "dry_run": "supported",
     "trace_id_header": "none"
   },
   {
@@ -2548,6 +2745,7 @@
     "query_schema": null,
     "response_schema": "DataRetentionPolicyResponse",
     "idempotency_key": "supported",
+    "dry_run": "supported",
     "trace_id_header": "none",
     "notes": "Upserts the environment data-retention policy. At least one of retention_days (7-365) or data_export_enabled is required. project_id/environment_id are sourced from the key principal, never the body; a retention_policy.updated audit row is written on every change."
   }
